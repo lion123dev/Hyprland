@@ -89,9 +89,16 @@ void CInputManager::onTouchDown(ITouch::SDownEvent e) {
             m_touchData.touchSurfaceOrigin = g_pInputManager->getMouseCoordsInternal() - local;
         }
     } else if (!m_touchData.touchFocusLS.expired()) {
-        local = g_pInputManager->getMouseCoordsInternal() - m_touchData.touchFocusLS->m_geometry.pos();
-
-        m_touchData.touchSurfaceOrigin = g_pInputManager->getMouseCoordsInternal() - local;
+        // Check if the focused surface is a popup on the layer surface
+        auto layerPopupSurface = g_pCompositor->vectorToLayerPopupSurface(g_pInputManager->getMouseCoordsInternal(), PMONITOR, &local, nullptr);
+        if (layerPopupSurface && layerPopupSurface == m_touchData.touchFocusSurface.lock()) {
+            // This is a layer popup surface, local coordinates are already calculated correctly
+            m_touchData.touchSurfaceOrigin = g_pInputManager->getMouseCoordsInternal() - local;
+        } else {
+            // This is a regular layer surface
+            local = g_pInputManager->getMouseCoordsInternal() - m_touchData.touchFocusLS->m_geometry.pos();
+            m_touchData.touchSurfaceOrigin = g_pInputManager->getMouseCoordsInternal() - local;
+        }
     } else
         return; // oops, nothing found.
 
